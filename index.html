@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>More than a Memory - Living Memorials</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        /* Custom serif font for headers to match the memorial aesthetic */
+        .font-serif {
+            font-family: 'Merriweather', 'Georgia', serif;
+        }
+
+        .font-sans {
+            font-family: 'Inter', 'Helvetica Neue', sans-serif;
+        }
+        
+        body {
+            background-color: #fafaf9; /* stone-50 */
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icons (Inline SVGs to avoid external dependency issues) ---
+        
+        const IconWrapper = ({ children, className }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Heart = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </IconWrapper>
+        );
+
+        const Camera = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                <circle cx="12" cy="13" r="3" />
+            </IconWrapper>
+        );
+
+        const Video = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="m22 8-6 4 6 4V8Z" />
+                <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
+            </IconWrapper>
+        );
+
+        const PenTool = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="m12 19 7-7 3 3-7 7-3-3z" />
+                <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                <path d="m2 2 7.586 7.586" />
+                <circle cx="11" cy="11" r="2" />
+            </IconWrapper>
+        );
+
+        const ChevronRight = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="m9 18 6-6-6-6" />
+            </IconWrapper>
+        );
+
+        const ChevronLeft = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="m15 18-6-6 6-6" />
+            </IconWrapper>
+        );
+
+        const Check = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M20 6 9 17l-5-5" />
+            </IconWrapper>
+        );
+
+        const QrCode = ({ className }) => (
+            <IconWrapper className={className}>
+                <rect width="5" height="5" x="3" y="3" rx="1" />
+                <rect width="5" height="5" x="16" y="3" rx="1" />
+                <rect width="5" height="5" x="3" y="16" rx="1" />
+                <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                <path d="M21 21v.01" />
+                <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                <path d="M3 12h.01" />
+                <path d="M12 3h.01" />
+                <path d="M12 16v.01" />
+                <path d="M16 12h1" />
+                <path d="M21 12v.01" />
+                <path d="M12 21v-1" />
+            </IconWrapper>
+        );
+
+        const Upload = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
+            </IconWrapper>
+        );
+
+        const ShieldCheck = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                <path d="m9 12 2 2 4-4" />
+            </IconWrapper>
+        );
+
+        const Menu = ({ className }) => (
+            <IconWrapper className={className}>
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+            </IconWrapper>
+        );
+
+        const X = ({ className }) => (
+            <IconWrapper className={className}>
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+            </IconWrapper>
+        );
+
+        // --- Components ---
+
+        const Navigation = ({ setView }) => {
+            const [isOpen, setIsOpen] = useState(false);
+
+            return (
+                <nav className="bg-stone-900 text-stone-100 py-4 px-6 shadow-md sticky top-0 z-50">
+                    <div className="max-w-6xl mx-auto flex justify-between items-center">
+                        <div 
+                            className="flex items-center gap-2 cursor-pointer" 
+                            onClick={() => setView('home')}
+                        >
+                            <QrCode className="w-8 h-8 text-emerald-400" />
+                            <div>
+                                <h1 className="text-xl font-serif font-bold tracking-wide">More than a Memory</h1>
+                                <p className="text-xs text-stone-400 font-sans uppercase tracking-widest">Stay Awhile</p>
+                            </div>
+                        </div>
+
+                        {/* Desktop Menu */}
+                        <div className="hidden md:flex gap-8 font-sans text-sm font-medium">
+                            <button onClick={() => setView('home')} className="hover:text-emerald-400 transition">Home</button>
+                            <button onClick={() => setView('home')} className="hover:text-emerald-400 transition">How it Works</button>
+                            <button onClick={() => setView('create')} className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-full transition shadow-sm">
+                                Create Memorial
+                            </button>
+                        </div>
+
+                        {/* Mobile Menu Button */}
+                        <button className="md:hidden" onClick={() => setIsOpen(!isOpen)}>
+                            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                        </button>
+                    </div>
+
+                    {/* Mobile Menu Dropdown */}
+                    {isOpen && (
+                        <div className="md:hidden absolute top-full left-0 w-full bg-stone-800 p-4 flex flex-col gap-4 border-t border-stone-700 shadow-xl">
+                            <button onClick={() => { setView('home'); setIsOpen(false); }} className="text-left py-2">Home</button>
+                            <button onClick={() => { setView('create'); setIsOpen(false); }} className="text-left py-2 text-emerald-400 font-bold">Create Memorial</button>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = ({ setView }) => (
+            <header className="relative bg-stone-100 py-20 md:py-32 px-6 overflow-hidden">
+                <div className="absolute inset-0 opacity-10 pointer-events-none">
+                    <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <path d="M0 100 C 20 0 50 0 100 100 Z" fill="#059669" />
+                    </svg>
+                </div>
+                
+                <div className="max-w-4xl mx-auto text-center relative z-10">
+                    <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-4 py-1 rounded-full text-sm font-semibold mb-6">
+                        <Heart className="w-4 h-4 fill-current" />
+                        <span>Preserving stories for generations</span>
+                    </div>
+                    <h2 className="text-4xl md:text-6xl font-serif text-stone-900 mb-6 leading-tight">
+                        Although I'm gone,<br />
+                        <span className="text-emerald-700 italic">my memory lives on.</span>
+                    </h2>
+                    <p className="text-lg md:text-xl text-stone-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+                        Transform a gravesite into a living memorial. Our durable granite ornaments feature a QR code that links to a beautiful digital tribute of your loved one's life, photos, and videos.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                        <button 
+                            onClick={() => setView('create')}
+                            className="bg-stone-900 text-white px-8 py-4 rounded-lg text-lg font-medium hover:bg-stone-800 transition shadow-lg flex items-center justify-center gap-2"
+                        >
+                            Start Their Memorial <ChevronRight className="w-5 h-5" />
+                        </button>
+                        <button className="bg-white text-stone-900 border border-stone-300 px-8 py-4 rounded-lg text-lg font-medium hover:bg-stone-50 transition flex items-center justify-center">
+                            View Sample Tribute
+                        </button>
+                    </div>
+                </div>
+            </header>
+        );
+
+        const HowItWorks = () => {
+            const steps = [
+                {
+                    icon: <PenTool className="w-8 h-8 text-emerald-600" />,
+                    title: "1. Customize",
+                    desc: "Choose your granite ornament and personalize the engraving with your loved one's details."
+                },
+                {
+                    icon: <Upload className="w-8 h-8 text-emerald-600" />,
+                    title: "2. Upload Memories",
+                    desc: "Fill out their life story, upload cherished photos, and add video messages to our secure platform."
+                },
+                {
+                    icon: <QrCode className="w-8 h-8 text-emerald-600" />,
+                    title: "3. Connect",
+                    desc: "Place the ornament at the gravesite. Visitors can scan to watch, read, and remember."
+                }
+            ];
+
+            return (
+                <section className="py-20 px-6 bg-white">
+                    <div className="max-w-6xl mx-auto">
+                        <div className="text-center mb-16">
+                            <h3 className="text-3xl font-serif text-stone-900 mb-4">How More than a Memory Works</h3>
+                            <p className="text-stone-500 max-w-xl mx-auto">A simple three-step process to create a lasting digital legacy.</p>
+                        </div>
+                        
+                        <div className="grid md:grid-cols-3 gap-12">
+                            {steps.map((step, idx) => (
+                                <div key={idx} className="bg-stone-50 p-8 rounded-2xl border border-stone-100 hover:shadow-lg transition duration-300">
+                                    <div className="bg-white w-16 h-16 rounded-full flex items-center justify-center shadow-sm mb-6 mx-auto md:mx-0">
+                                        {step.icon}
+                                    </div>
+                                    <h4 className="text-xl font-bold text-stone-900 mb-3 text-center md:text-left">{step.title}</h4>
+                                    <p className="text-stone-600 leading-relaxed text-center md:text-left">
+                                        {step.desc}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const ProductFeature = () => (
+            <section className="py-20 px-6 bg-stone-900 text-white">
+                <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center">
+                    <div>
+                        <h3 className="text-3xl md:text-4xl font-serif mb-6">Dignified, Durable, Forever.</h3>
+                        <div className="space-y-6">
+                            <div className="flex gap-4">
+                                <ShieldCheck className="w-6 h-6 text-emerald-400 shrink-0" />
+                                <div>
+                                    <h4 className="font-bold text-lg mb-1">Weather Resistant Granite</h4>
+                                    <p className="text-stone-400">Crafted from locally sourced granite to withstand the elements for decades, blending naturally with existing headstones.</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-4">
+                                <QrCode className="w-6 h-6 text-emerald-400 shrink-0" />
+                                <div>
+                                    <h4 className="font-bold text-lg mb-1">Laser Etched Technology</h4>
+                                    <p className="text-stone-400">Our QR codes are precision-etched or embedded in UV-stable resin to ensure they remain scannable for generations.</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-4">
+                                <Heart className="w-6 h-6 text-emerald-400 shrink-0" />
+                                <div>
+                                    <h4 className="font-bold text-lg mb-1">Secure & Private</h4>
+                                    <p className="text-stone-400">You control the privacy. Password protect the memorial or keep it open for friends and family to discover.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="relative">
+                        {/* Mockup of the Product */}
+                        <div className="bg-stone-800 rounded-xl p-8 shadow-2xl border border-stone-700 aspect-square flex items-center justify-center relative">
+                             <div className="absolute top-4 right-4 text-stone-500 text-sm">Product Preview</div>
+                             <div className="bg-stone-300 w-48 h-48 rounded-lg shadow-inner flex flex-col items-center justify-center transform rotate-3 border-b-8 border-stone-400">
+                                <div className="text-stone-600 font-serif text-lg mb-2">In Memory</div>
+                                <div className="bg-white p-2 rounded mb-2">
+                                    <QrCode className="w-16 h-16 text-black" />
+                                </div>
+                                <div className="text-stone-600 text-xs font-serif">Scan to Remember</div>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        // --- Creation Wizard Components ---
+
+        const StepIndicator = ({ currentStep }) => (
+            <div className="flex justify-center mb-12">
+                <div className="flex items-center gap-4">
+                    {[1, 2, 3].map((step) => (
+                        <div key={step} className="flex items-center">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors ${
+                                step === currentStep ? 'bg-emerald-600 text-white' : 
+                                step < currentStep ? 'bg-emerald-800 text-white' : 'bg-stone-200 text-stone-500'
+                            }`}>
+                                {step < currentStep ? <Check className="w-5 h-5" /> : step}
+                            </div>
+                            {step !== 3 && (
+                                <div className={`w-16 h-1 mx-2 ${step < currentStep ? 'bg-emerald-600' : 'bg-stone-200'}`} />
+                            )}
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const OrnamentForm = ({ data, updateData, next }) => (
+            <div className="animate-fade-in">
+                <h2 className="text-2xl font-serif font-bold mb-6 text-stone-900">Step 1: The Ornament</h2>
+                <p className="mb-8 text-stone-600">Customize the physical granite piece that will be placed at the gravesite.</p>
+                
+                <div className="grid md:grid-cols-2 gap-12">
+                    <div className="space-y-6">
+                        <div>
+                            <label className="block text-sm font-bold text-stone-700 mb-2">Material Finish</label>
+                            <div className="grid grid-cols-3 gap-4">
+                                {['Irish Blue', 'Kilkenny Black', 'Light Grey'].map((color) => (
+                                    <button
+                                        key={color}
+                                        onClick={() => updateData('finish', color)}
+                                        className={`p-4 rounded-lg border-2 flex flex-col items-center gap-2 transition ${
+                                            data.finish === color ? 'border-emerald-500 bg-emerald-50' : 'border-stone-200 hover:border-stone-300'
+                                        }`}
+                                    >
+                                        <div className={`w-12 h-12 rounded-full shadow-inner ${
+                                            color === 'Irish Blue' ? 'bg-slate-700' :
+                                            color === 'Kilkenny Black' ? 'bg-black' : 'bg-stone-300'
+                                        }`} />
+                                        <span className="text-xs font-medium text-stone-600">{color}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-stone-700 mb-2">Engraving Text (Top)</label>
+                            <input 
+                                type="text" 
+                                placeholder="e.g. In Memory of John Malone"
+                                className="w-full p-3 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                                value={data.engravingText}
+                                onChange={(e) => updateData('engravingText', e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-stone-700 mb-2">Bottom Inscription</label>
+                            <input 
+                                type="text" 
+                                placeholder="e.g. Stay Awhile"
+                                className="w-full p-3 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                                value={data.inscription}
+                                onChange={(e) => updateData('inscription', e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-stone-700 mb-2">Special Instructions</label>
+                            <textarea 
+                                className="w-full p-3 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none h-24"
+                                placeholder="Any specific requests for the stonemason..."
+                                value={data.specialInstructions}
+                                onChange={(e) => updateData('specialInstructions', e.target.value)}
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <div className="bg-stone-100 p-8 rounded-xl flex items-center justify-center">
+                         <div className="text-center">
+                            <div className="bg-stone-200 w-64 h-64 mx-auto rounded-lg shadow-xl flex flex-col items-center justify-center relative border-b-8 border-stone-300 mb-4"
+                                 style={{ backgroundColor: data.finish === 'Kilkenny Black' ? '#292524' : data.finish === 'Irish Blue' ? '#334155' : '#d6d3d1' }}
+                            >
+                                <p className={`font-serif text-lg mb-4 ${data.finish === 'Light Grey' ? 'text-stone-800' : 'text-stone-100'}`}>
+                                    {data.engravingText || "Name Here"}
+                                </p>
+                                <div className="bg-white p-3 rounded shadow-lg">
+                                    <QrCode className="w-20 h-20 text-black" />
+                                </div>
+                                <p className={`font-serif text-sm mt-4 ${data.finish === 'Light Grey' ? 'text-stone-800' : 'text-stone-100'}`}>
+                                    {data.inscription || "Inscription"}
+                                </p>
+                            </div>
+                            <p className="text-sm text-stone-500 italic">Live Preview</p>
+                         </div>
+                    </div>
+                </div>
+
+                <div className="mt-8 flex justify-end">
+                    <button onClick={next} className="bg-stone-900 text-white px-8 py-3 rounded-lg font-medium hover:bg-stone-800 transition flex items-center gap-2">
+                        Next: Digital Tribute <ChevronRight className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
+        );
+
+        const DigitalContentForm = ({ data, updateData, next, prev }) => (
+            <div className="animate-fade-in">
+                <h2 className="text-2xl font-serif font-bold mb-6 text-stone-900">Step 2: The Digital Tribute</h2>
+                <p className="mb-8 text-stone-600">This is what people will see when they scan the ornament. You can edit this later.</p>
+
+                <div className="space-y-8 bg-white p-6 border border-stone-200 rounded-xl shadow-sm">
+                    {/* Biography Section */}
+                    <div>
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="bg-emerald-100 p-2 rounded-full">
+                                <PenTool className="w-5 h-5 text-emerald-700" />
+                            </div>
+                            <h3 className="text-lg font-bold text-stone-800">Write About Their Life</h3>
+                        </div>
+                        <p className="text-sm text-stone-500 mb-2">Share their story, achievements, and what they meant to the world. (Max 5000 words)</p>
+                        <textarea 
+                            className="w-full p-4 border border-stone-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none h-64 font-serif leading-relaxed"
+                            placeholder="Start typing their story here..."
+                            value={data.biography}
+                            onChange={(e) => updateData('biography', e.target.value)}
+                        ></textarea>
+                        <div className="text-right text-xs text-stone-400 mt-1">
+                            {5000 - data.biography.length} words remaining
+                        </div>
+                    </div>
+
+                    {/* Photos Section */}
+                    <div className="border-t border-stone-100 pt-8">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="bg-blue-100 p-2 rounded-full">
+                                <Camera className="w-5 h-5 text-blue-700" />
+                            </div>
+                            <h3 className="text-lg font-bold text-stone-800">Photo Gallery</h3>
+                        </div>
+                        <p className="text-sm text-stone-500 mb-4">Upload up to 50 photos. You can add captions to each photo after uploading.</p>
+                        
+                        <div className="border-2 border-dashed border-stone-300 rounded-xl p-8 text-center hover:bg-stone-50 transition cursor-pointer">
+                            <Upload className="w-8 h-8 text-stone-400 mx-auto mb-2" />
+                            <p className="text-emerald-600 font-medium">Click to upload photos</p>
+                            <p className="text-xs text-stone-400 mt-1">JPG, PNG supported</p>
+                        </div>
+                    </div>
+
+                    {/* Videos Section */}
+                    <div className="border-t border-stone-100 pt-8">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="bg-rose-100 p-2 rounded-full">
+                                <Video className="w-5 h-5 text-rose-700" />
+                            </div>
+                            <h3 className="text-lg font-bold text-stone-800">Video Memories</h3>
+                        </div>
+                        <p className="text-sm text-stone-500 mb-4">Upload up to 5 videos. These bring the memory to life vividly.</p>
+                        
+                        <div className="border-2 border-dashed border-stone-300 rounded-xl p-8 text-center hover:bg-stone-50 transition cursor-pointer">
+                            <Upload className="w-8 h-8 text-stone-400 mx-auto mb-2" />
+                            <p className="text-emerald-600 font-medium">Click to upload videos</p>
+                            <p className="text-xs text-stone-400 mt-1">MP4, MOV supported</p>
+                        </div>
+                    </div>
+                    
+                    {/* Questions Prompts */}
+                    <div className="border-t border-stone-100 pt-8">
+                         <h3 className="text-lg font-bold text-stone-800 mb-2">Questions People May Like</h3>
+                         <p className="text-sm text-stone-500 mb-4">Optional prompts to help visitors understand who they were.</p>
+                         <div className="space-y-3">
+                             <input type="text" placeholder="e.g. What was their favorite song?" className="w-full p-3 border border-stone-300 rounded-lg text-sm" />
+                             <input type="text" placeholder="e.g. What is a funny memory you have of them?" className="w-full p-3 border border-stone-300 rounded-lg text-sm" />
+                         </div>
+                    </div>
+
+                </div>
+
+                <div className="mt-8 flex justify-between">
+                    <button onClick={prev} className="text-stone-600 font-medium hover:text-stone-900 px-6 py-3 flex items-center gap-2">
+                        <ChevronLeft className="w-4 h-4" /> Back
+                    </button>
+                    <button onClick={next} className="bg-stone-900 text-white px-8 py-3 rounded-lg font-medium hover:bg-stone-800 transition flex items-center gap-2">
+                        Next: Review Order <ChevronRight className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
+        );
+
+        const ReviewOrder = ({ data, prev }) => (
+            <div className="animate-fade-in">
+                <h2 className="text-2xl font-serif font-bold mb-6 text-stone-900">Step 3: Review & Checkout</h2>
+                
+                <div className="grid md:grid-cols-3 gap-8">
+                    <div className="md:col-span-2 space-y-6">
+                        {/* Order Summary Card */}
+                        <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+                            <div className="bg-stone-50 p-4 border-b border-stone-200 font-bold text-stone-700">
+                                Product Details
+                            </div>
+                            <div className="p-6 space-y-4">
+                                <div className="flex justify-between">
+                                    <span className="text-stone-500">Item</span>
+                                    <span className="font-medium">Granite Memorial Ornament</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-stone-500">Finish</span>
+                                    <span className="font-medium">{data.finish}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-stone-500">Engraving</span>
+                                    <span className="font-medium">{data.engravingText || "N/A"}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-stone-500">Inscription</span>
+                                    <span className="font-medium">{data.inscription || "N/A"}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+                            <div className="bg-stone-50 p-4 border-b border-stone-200 font-bold text-stone-700">
+                                Digital Content Status
+                            </div>
+                            <div className="p-6 space-y-3">
+                                <div className="flex items-center gap-2 text-emerald-700">
+                                    <Check className="w-4 h-4" />
+                                    <span>Biography Drafted ({data.biography.length > 0 ? "Yes" : "Pending"})</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-emerald-700">
+                                    <Check className="w-4 h-4" />
+                                    <span>Photos Storage Reserved (50 slots)</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-emerald-700">
+                                    <Check className="w-4 h-4" />
+                                    <span>Video Storage Reserved (5 slots)</span>
+                                </div>
+                                <div className="text-xs text-stone-500 mt-2 bg-yellow-50 p-2 rounded text-yellow-800 border border-yellow-100">
+                                    Note: All digital content will be reviewed by our team to ensure respect is maintained.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="md:col-span-1">
+                        <div className="bg-stone-900 text-stone-100 rounded-xl p-6 sticky top-24">
+                            <h3 className="text-xl font-serif font-bold mb-6">Total Cost</h3>
+                            
+                            <div className="space-y-3 mb-6 text-sm">
+                                <div className="flex justify-between">
+                                    <span>Ornament</span>
+                                    <span>€135.00</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Engraving</span>
+                                    <span>€15.00</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Digital Hosting (Lifetime)</span>
+                                    <span>Included</span>
+                                </div>
+                                <div className="border-t border-stone-700 my-2 pt-2 flex justify-between text-lg font-bold text-emerald-400">
+                                    <span>Total</span>
+                                    <span>€150.00</span>
+                                </div>
+                            </div>
+
+                            <button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-lg font-bold transition mb-3 shadow-lg">
+                                Pay Now
+                            </button>
+                            <button onClick={prev} className="w-full text-stone-400 hover:text-white text-sm py-2">
+                                Edit Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- Main App Component ---
+
+        const MoreThanAMemory = () => {
+            const [view, setView] = useState('home'); // 'home' or 'create'
+            const [step, setStep] = useState(1);
+            const [formData, setFormData] = useState({
+                finish: 'Kilkenny Black',
+                engravingText: '',
+                inscription: 'Stay Awhile',
+                specialInstructions: '',
+                biography: '',
+                photos: [],
+                videos: []
+            });
+
+            const updateFormData = (key, value) => {
+                setFormData(prev => ({ ...prev, [key]: value }));
+            };
+
+            const scrollToTop = () => window.scrollTo(0, 0);
+
+            const nextStep = () => {
+                setStep(prev => prev + 1);
+                scrollToTop();
+            };
+
+            const prevStep = () => {
+                setStep(prev => prev - 1);
+                scrollToTop();
+            };
+
+            return (
+                <div className="min-h-screen bg-stone-50 font-sans text-stone-900">
+                    <Navigation setView={setView} />
+                    
+                    <main>
+                        {view === 'home' ? (
+                            <>
+                                <Hero setView={setView} />
+                                <HowItWorks />
+                                <ProductFeature />
+                                
+                                {/* Footer Teaser */}
+                                <section className="bg-emerald-900 text-emerald-50 py-20 px-6 text-center">
+                                    <h2 className="text-3xl font-serif mb-6">Ready to tell their story?</h2>
+                                    <button 
+                                        onClick={() => setView('create')}
+                                        className="bg-white text-emerald-900 px-8 py-3 rounded-full font-bold hover:bg-emerald-50 transition"
+                                    >
+                                        Create a Memorial
+                                    </button>
+                                </section>
+                            </>
+                        ) : (
+                            <div className="max-w-4xl mx-auto py-12 px-6">
+                                <div className="mb-8">
+                                    <button onClick={() => setView('home')} className="text-stone-500 text-sm hover:text-stone-900 mb-4">
+                                        &larr; Back to Home
+                                    </button>
+                                    <h1 className="text-3xl md:text-4xl font-serif font-bold text-stone-900">Create a Memorial</h1>
+                                </div>
+                                
+                                <StepIndicator currentStep={step} />
+                                
+                                <div className="bg-white p-0 md:p-8 rounded-none md:rounded-2xl md:shadow-xl min-h-[500px]">
+                                    {step === 1 && (
+                                        <OrnamentForm 
+                                            data={formData} 
+                                            updateData={updateFormData} 
+                                            next={nextStep} 
+                                        />
+                                    )}
+                                    {step === 2 && (
+                                        <DigitalContentForm 
+                                            data={formData} 
+                                            updateData={updateFormData} 
+                                            next={nextStep} 
+                                            prev={prevStep} 
+                                        />
+                                    )}
+                                    {step === 3 && (
+                                        <ReviewOrder 
+                                            data={formData} 
+                                            prev={prevStep} 
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="bg-stone-900 text-stone-500 py-12 px-6 text-center text-sm border-t border-stone-800">
+                        <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-8 mb-8 text-left">
+                            <div>
+                                <h4 className="text-white font-serif font-bold mb-4">More than a Memory</h4>
+                                <p>Team SIGMA<br/>University of Limerick</p>
+                            </div>
+                            <div>
+                                <h4 className="text-white font-serif font-bold mb-4">Contact</h4>
+                                <p>info@morethanamemory.ie</p>
+                                <p>+353 123 456 789</p>
+                            </div>
+                            <div>
+                                <h4 className="text-white font-serif font-bold mb-4">Legal</h4>
+                                <p>Privacy Policy</p>
+                                <p>Terms of Service</p>
+                                <p>GDPR Compliance</p>
+                            </div>
+                        </div>
+                        <p>&copy; 2025 More than a Memory. All rights reserved.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<MoreThanAMemory />);
+    </script>
+</body>
+</html>
